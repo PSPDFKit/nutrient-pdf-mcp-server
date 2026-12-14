@@ -81,27 +81,19 @@ class TestIntegration:
                 assert page_dict["value"]["/Type"]["value"] == "/Page"
 
     @pytest.mark.integration
-    def test_path_navigation_comprehensive(self, parser, sample_pdf_path):
-        """Test comprehensive path navigation scenarios."""
-        if not sample_pdf_path.exists():
-            pytest.skip("Sample PDF not available")
+    @pytest.mark.parametrize("mode", ["lazy", "full"])
+    def test_path_navigation_comprehensive(self, parser, sample_pdf_path, mode):
+        """Follow generation-zero references in the bundled two-page PDF."""
+        parse = parser.parse_pdf_lazy if mode == "lazy" else parser.parse_pdf_full
 
-        # Test various navigation paths
-        test_paths = [
-            "Pages",
-            "Pages.Count",
-            "Pages.Kids",
-        ]
-
-        for path in test_paths:
-            try:
-                result = parser.parse_pdf_lazy(str(sample_pdf_path), path=path)
-                assert "result" in result
-                # Each path should return some valid object
-                assert isinstance(result["result"], dict)
-            except Exception as e:
-                # Some paths might not exist in test PDF, that's OK
-                pytest.skip(f"Path {path} not available in test PDF: {e}")
+        assert parse(sample_pdf_path, path="Pages")["result"]["type"] == "indirect_ref"
+        count = parse(sample_pdf_path, path="Pages.Count")["result"]
+        assert count == {"type": "number", "value": 2}
+        kids = parse(sample_pdf_path, path="Pages.Kids")["result"]
+        assert kids["type"] == "array"
+        assert parse(sample_pdf_path, path="Pages.Kids.0")["result"] == kids["value"][0]
+        width = parse(sample_pdf_path, path="Pages.Kids.0.MediaBox.2")["result"]
+        assert width == {"type": "number", "value": 595}
 
     @pytest.mark.integration
     @pytest.mark.asyncio

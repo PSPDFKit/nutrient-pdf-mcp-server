@@ -354,7 +354,8 @@ class PDFObjectTreeParser:
         # If this is an indirect reference, resolve it first
         if isinstance(obj, dict) and obj.get("type") == "indirect_ref":
             objnum = obj["objnum"]
-            gennum = obj.get("gennum", 0)
+            # Serialized references represent generation zero as None.
+            gennum = obj.get("gennum") or 0
             ref_id = f"{objnum}-{gennum}"
 
             if ref_id in self.indirect_objects:
