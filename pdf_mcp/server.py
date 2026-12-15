@@ -171,7 +171,7 @@ class PDFMCPServer:
                 write_stream,
                 InitializationOptions(
                     server_name="nutrient-pdf-mcp",
-                    server_version="1.0.0",
+                    server_version="1.0.1",
                     capabilities=ServerCapabilities(tools=types.ToolsCapability()),
                 ),
             )
