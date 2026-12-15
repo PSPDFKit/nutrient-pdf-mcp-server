@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import mcp.server.stdio
 import mcp.types as types
@@ -39,25 +39,57 @@ class PDFMCPServer:
         @self.server.list_tools()  # type: ignore[untyped-decorator]
         async def handle_list_tools() -> list[types.Tool]:
             """List available tools."""
+            pdf_path = {
+                "type": "string",
+                "description": (
+                    "Local PDF file readable by the server. Use an absolute path or a path "
+                    "relative to the server's working directory."
+                ),
+                "examples": ["tests/fixtures/document.pdf"],
+            }
+            # Early MCP 1.x versions accept annotations as extra fields on Tool.
+            if TYPE_CHECKING or hasattr(types, "ToolAnnotations"):
+                annotations = types.ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+            else:
+                annotations = {"readOnlyHint": True, "openWorldHint": False}
             return [
                 types.Tool(
                     name="get_pdf_object_tree",
-                    description="Nutrient PDF MCP Server - Get JSON representation of PDF object tree with lazy loading",
+                    description=(
+                        "Inspect a local PDF's structure without modifying the file. Start with "
+                        "pdf_path alone for the catalog, or use path='Pages.Count' for the page "
+                        "count. The JSON result contains typed values. Lazy mode leaves references "
+                        "unresolved. Use resolve_indirect_object to read one reference, or full "
+                        "mode to include a potentially large map of referenced objects. Check "
+                        "for an error field if the file cannot be read or a path is invalid."
+                    ),
+                    annotations=annotations,
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "pdf_path": {"type": "string", "description": "Path to the PDF file"},
+                            "pdf_path": pdf_path,
                             "object_id": {
                                 "type": "string",
-                                "description": "Optional: specific object ID to retrieve (e.g., '1 0')",
+                                "description": (
+                                    "Object number and generation separated by a space. "
+                                    "Overrides path. Lazy mode returns the reference itself."
+                                ),
+                                "examples": ["2 0"],
                             },
                             "path": {
                                 "type": "string",
-                                "description": "Optional: object path to navigate (e.g., 'Pages.Kids.0')",
+                                "description": (
+                                    "Dot-separated keys from the catalog, with zero-based "
+                                    "array indices. Omit the leading slash on PDF keys."
+                                ),
+                                "examples": ["Pages.Count", "Pages.Kids.0"],
                             },
                             "mode": {
                                 "type": "string",
-                                "description": "Parsing mode: 'lazy' (default) or 'full'",
+                                "description": (
+                                    "lazy returns result only. full adds indirect_objects "
+                                    "keyed by object number and generation, e.g. '2-0'."
+                                ),
                                 "enum": ["lazy", "full"],
                                 "default": "lazy",
                             },
@@ -67,23 +99,36 @@ class PDFMCPServer:
                 ),
                 types.Tool(
                     name="resolve_indirect_object",
-                    description="Nutrient PDF MCP Server - Resolve a specific indirect object by its ID",
+                    description=(
+                        "Read the object behind an indirect_ref in a local PDF without changing "
+                        "the file. Use get_pdf_object_tree first if you only know a path. Pass "
+                        "the reference's objnum and gennum with the same pdf_path. Omit gennum "
+                        "when it is null. The JSON response contains object_id and content. "
+                        "Start with shallow to inspect one object. Deep resolution can follow "
+                        "links across the document and produce a large response. Check for an "
+                        "error field if the file cannot be read or resolution fails."
+                    ),
+                    annotations=annotations,
                     inputSchema={
                         "type": "object",
                         "properties": {
-                            "pdf_path": {"type": "string", "description": "Path to the PDF file"},
+                            "pdf_path": pdf_path,
                             "objnum": {
                                 "type": "integer",
-                                "description": "PDF object number",
+                                "description": "Object number from the reference's objnum field.",
+                                "examples": [2],
                             },
                             "gennum": {
                                 "type": "integer",
-                                "description": "PDF generation number (optional, defaults to 0)",
+                                "description": "Generation number. Omit for a null reference generation.",
                                 "default": 0,
                             },
                             "depth": {
                                 "type": "string",
-                                "description": "Resolution depth: 'shallow' (default, only direct properties) or 'deep' (resolve all nested objects)",
+                                "description": (
+                                    "shallow leaves nested references in content. deep also "
+                                    "returns their values in the indirect_objects map."
+                                ),
                                 "enum": ["shallow", "deep"],
                                 "default": "shallow",
                             },
