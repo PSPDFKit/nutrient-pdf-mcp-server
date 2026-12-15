@@ -1,6 +1,15 @@
 # Changelog
 
-## 1.0.1 (unreleased)
+## Unreleased
+
+- Check for Python dependency and GitHub Actions updates weekly with Dependabot.
+
+## [1.0.1](https://github.com/PSPDFKit/nutrient-pdf-mcp-server/releases/tag/v1.0.1) (2026-12-14)
+
+### Improvements
+
+- Both inspection tools now advertise read-only behavior and explain how to
+  follow a reference from the PDF catalog to its contents (#14).
 
 ### Fixes
 
