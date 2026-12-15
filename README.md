@@ -65,7 +65,7 @@ This release requires `mcp>=1.0.0,<2`; MCP 2.x is not yet compatible.
 ```bash
 pip install build
 make build
-pipx install dist/nutrient_pdf_mcp-1.0.0-py3-none-any.whl
+pipx install dist/nutrient_pdf_mcp-1.0.1-py3-none-any.whl
 claude mcp add nutrient-pdf-mcp nutrient-pdf-mcp
 ```
 
@@ -73,7 +73,7 @@ If using `asdf`, you might need to configure `pipx` with the following before ru
 
 ```sh
 export PIPX_DEFAULT_PYTHON=$(asdf which python)
-pipx install dist/nutrient_pdf_mcp-1.0.0-py3-none-any.whl
+pipx install dist/nutrient_pdf_mcp-1.0.1-py3-none-any.whl
 ```
 
 **Development Mode**

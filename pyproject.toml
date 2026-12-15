@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nutrient-pdf-mcp"
-version = "1.0.0"
+version = "1.0.1"
 description = "Nutrient PDF MCP Server - Advanced PDF object tree investigation with lazy loading support"
 authors = [{name = "Nutrient", email = "info@nutrient.io"}]
 license = "MIT"
