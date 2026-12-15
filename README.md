@@ -100,53 +100,51 @@ claude mcp add nutrient-pdf-mcp "$(pwd)/venv/bin/python" -m pdf_mcp.server
 
 #### `get_pdf_object_tree`
 
-Nutrient PDF MCP Server - Get JSON representation of PDF object tree with lazy loading.
+Start here to inspect the catalog or follow a path through a PDF. Both tools read a
+local file without modifying it. Supply an absolute `pdf_path` or a path relative to
+the server's working directory. These examples assume the repository root.
 
-**Parameters:**
-
-- `pdf_path` (required): Path to the PDF file
-- `object_id` (optional): Specific object ID to retrieve (e.g., '1 0')
-- `path` (optional): Object path to navigate (e.g., 'Pages.Kids.0')
-- `mode` (optional): Parsing mode - 'lazy' (default) or 'full'
-
-**Examples:**
+Use `pdf_path` alone for the catalog. To find the first child of the page tree, pass
+the following arguments to `get_pdf_object_tree`.
 
 ```json
 {
-  "pdf_path": "document.pdf",
-  "mode": "lazy"
+  "pdf_path": "tests/fixtures/document.pdf",
+  "path": "Pages.Kids.0"
 }
 ```
 
+In the default `lazy` mode, the fixture returns a reference to the first page.
+
 ```json
 {
-  "pdf_path": "document.pdf",
-  "path": "Pages.Kids.0",
-  "mode": "lazy"
+  "result": { "type": "indirect_ref", "objnum": 2, "gennum": null }
 }
 ```
+
+Use `resolve_indirect_object` to inspect that page. If you need many objects,
+`mode: "full"` adds an `indirect_objects` map keyed by IDs such as `"2-0"`.
+For a known ID, `object_id: "2 0"` takes precedence over `path` and returns the
+reference in `result`. In full mode, look up its content in the map.
 
 #### `resolve_indirect_object`
 
-Nutrient PDF MCP Server - Resolve a specific indirect object by its object and generation numbers.
-
-**Parameters:**
-
-- `pdf_path` (required): Path to the PDF file
-- `objnum` (required): PDF object number (e.g., 3)
-- `gennum` (optional): PDF generation number (defaults to 0)
-- `depth` (optional): Resolution depth - 'shallow' (default) or 'deep'
-
-**Examples:**
+Pass the same `pdf_path` and the reference's `objnum`. Copy a nonzero `gennum`
+from the reference. If it is `null`, omit it so the server uses zero.
 
 ```json
 {
-  "pdf_path": "document.pdf",
-  "objnum": 3,
-  "gennum": 0,
-  "depth": "shallow"
+  "pdf_path": "tests/fixtures/document.pdf",
+  "objnum": 2
 }
 ```
+
+The response includes `object_id` (`"2-0"`) and `content`. The default `shallow`
+depth leaves nested references in place. Use `depth: "deep"` to include their
+values in `indirect_objects`. Links back to the page tree can make this response large.
+
+Both tools return JSON as text. Check for an `error` field before reading the
+result, especially if the file is unreadable or the requested path is missing.
 
 ### Command Line Usage
 
@@ -178,7 +176,7 @@ All PDF objects are serialized into a consistent JSON format:
     "/Type": { "type": "name", "value": "/Pages" },
     "/Kids": {
       "type": "array",
-      "value": [{ "type": "indirect_ref", "objnum": 2, "gennum": 0 }]
+      "value": [{ "type": "indirect_ref", "objnum": 2, "gennum": null }]
     }
   }
 }
@@ -194,19 +192,17 @@ The lazy loading system provides massive token savings:
 
 ## Examples
 
-### Exploring PDF Structure
-
-1. **Get overview**: `get_pdf_object_tree(path="document.pdf", mode="lazy")`
-2. **Navigate to pages**: `get_pdf_object_tree(path="document.pdf", path="Pages", mode="lazy")`
-3. **Resolve specific page**: `resolve_indirect_object(objnum=3, gennum=0, depth="shallow")`
-4. **Deep dive when needed**: `resolve_indirect_object(objnum=3, gennum=0, depth="deep")`
-
 ### Path Navigation Examples
 
-- `"Pages"` - Navigate to Pages object
-- `"Pages.Kids"` - Get Kids array from Pages
-- `"Pages.Kids.0"` - Get first page
-- `"Pages.Kids.0.MediaBox.2"` - Get width from MediaBox array
+Use dot-separated dictionary keys without their leading slashes and zero-based
+array indices. For `tests/fixtures/document.pdf`, try these `path` values.
+
+| Path | Result |
+| --- | --- |
+| `Pages.Count` | Page count (2) |
+| `Pages.Kids` | Array of child references |
+| `Pages.Kids.0` | Reference to the first page in this file |
+| `Pages.Kids.0.MediaBox.2` | Upper-right x coordinate (595) |
 
 ## Development
 

@@ -143,7 +143,7 @@ def stop_process(process: subprocess.Popen[bytes], require_clean_exit: bool) -> 
 
 
 def assert_tools(response: dict[str, Any]) -> list[str]:
-    """Assert that tools/list returns exactly the two public tools."""
+    """Check the installed tool list and its read-only inspection guidance."""
     result = response.get("result")
     if not isinstance(result, dict) or not isinstance(result.get("tools"), list):
         raise SmokeError(f"tools/list returned an invalid result: {result!r}")
@@ -155,6 +155,17 @@ def assert_tools(response: dict[str, Any]) -> list[str]:
             "tools/list returned unexpected tool names: "
             f"expected {EXPECTED_TOOL_NAMES!r}, got {names!r}"
         )
+    for tool in tools:
+        name = tool["name"]
+        annotations = tool.get("annotations") or {}
+        if (
+            annotations.get("readOnlyHint") is not True
+            or annotations.get("openWorldHint") is not False
+        ):
+            raise SmokeError(f"{name} must advertise read-only local inspection")
+        companion = next(other for other in names if other != name)
+        if companion not in (tool.get("description") or ""):
+            raise SmokeError(f"{name} must explain when to use {companion}")
     return sorted(names)
 
 
